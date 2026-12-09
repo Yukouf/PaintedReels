@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/img/banner.jpg" alt="Le problème avec… : painted TikTok videos, 100% code" width="100%"></p>
 
-# 🎬 « Le problème avec… »: painted TikTok videos, 100% code
+# 🎬 PaintedReels: painted TikTok videos, 100% code
 
 <p align="center">
   <strong>English</strong> &bull;
@@ -69,7 +69,7 @@ flowchart LR
 The key idea: **everything is synced to the words of the voice**. After alignment, `T(3, "vitrine")` returns the exact moment the word "vitrine" is spoken in segment 3. Every animation, on-screen keyword and sound effect hangs on a word like this, so if you change the voice, everything re-syncs automatically.
 
 ```
-le-probleme-avec/
+PaintedReels/
 ├── voix_tts/
 │   ├── tts_elevenlabs.py      # generates seg01..09.mp3 with the ElevenLabs API
 │   └── build_new_voice.py     # cleans + aligns the voice -> timeline.json

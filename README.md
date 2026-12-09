@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/img/banner.jpg" alt="Le problème avec… : vidéos TikTok peintes, 100 % en code" width="100%"></p>
 
-# 🎬 Le problème avec… : des vidéos TikTok peintes, 100 % en code
+# 🎬 PaintedReels : des vidéos TikTok peintes, 100 % en code
 
 <p align="center">
   <a href="README_en.md">English</a> &bull;
@@ -104,7 +104,7 @@ L'idée centrale : **tout est synchronisé sur les mots de la voix**. Après l'a
 ### Arborescence
 
 ```
-le-probleme-avec/
+PaintedReels/
 ├── README.md
 ├── requirements.txt
 ├── voix_tts/
