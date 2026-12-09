@@ -1,0 +1,6 @@
+# moteur vidéo (Python 3.11)
+numpy
+pillow
+# alignement de la voix (environnement séparé conseillé, ex. .tts)
+faster-whisper
+torch   # seulement pour les DLL CUDA sous Windows ; optionnel sur CPU

@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.tts/
+.venv/
+*.zip
+
+# fichiers générés par épisode
+ep*/voix_new/
+ep*/voix/
+ep*/timeline.json
+ep*/timeline_v1.json
+ep*/voix_complete.wav
+ep*/splash/cache/
+ep*/splash/parts/
+ep*/splash/sfx/
+ep*/splash/*.mp4
+ep*/splash/*.wav
+ep*/splash/apercu_*.png
+ep*/splash/planche*.png
+ep*/splash/couverture_*.png
+ep*/splash/render.log
