@@ -28,11 +28,30 @@
 3. The code **paints the backgrounds** once (flat shadow tones, ink outlines, neon rim light), then **animates every frame in sync with the words**: a title slams in on "Goku", a trophy cracks on "personne".
 4. ffmpeg assembles frames, voice and sound effects into a video ready for TikTok, Reels or Shorts.
 
-This repository has everything needed to make **exactly the same kind of video** on any topic. The included example is episode 02, *Le problème avec Fortnite* (the overuse of brand collabs).
+This repository has everything needed to make **exactly the same kind of video** on any topic. There are two complete examples:
+- **ep04**, *Le problème avec Minecraft* (21 s): **version 2, recommended** as a starting point;
+- **ep02**, *Le problème avec Fortnite* (the overuse of brand collabs, 56 s): version 1, longer, with busier transitions.
 
 ![The 8 scenes of episode 02](docs/img/mosaique_episode.jpg)
 
 <p align="center"><img src="docs/img/apercu_ile.gif" width="260" alt="Animated preview: licensed skins drop onto the island"></p>
+
+## 🆕 Version 2 (ep04): what changed
+
+These fixes come from the review of episode 03 (GTA VI). They are all built into the `ep04` example.
+
+![Six frames from episode 04 (Minecraft)](docs/img/12_ep04_minecraft.jpg)
+
+| Problem | Fix |
+|---|---|
+| The voice changes tone from one sentence to the next, as if it were another video | The whole script is read **in one take**, then `voix_tts/split_take.py` splits it into segments |
+| Busy transitions (portal, rewind, wipes, riser sounds) | **Short crossfade** (0.12 s on each side of the cut) and one discreet whoosh |
+| Same backgrounds from one episode to the next | **New backgrounds every episode**; only the mascot stays, as the series' signature |
+| The topic only shows up in one or two scenes | **The topic's world in every scene** (ep04: blocks, Steve, Creeper, a cave, a house built block by block) |
+| Too much text at once | 2 texts at most, plus **word-by-word captions** at the bottom |
+| Long render | Short format (20 to 30 s): about 6 minutes of rendering instead of 20 |
+
+![Word-by-word caption: the spoken word turns gold](docs/img/13_sous_titres.jpg)
 
 ## ✅ What works, ❌ what doesn't (yet)
 
@@ -40,6 +59,7 @@ This repository has everything needed to make **exactly the same kind of video**
 - Full pipeline on Windows 11 (Python 3.11, ffmpeg 9, NVIDIA GPU): voice → alignment → painting → render → 56 s video.
 - Reliable word-level alignment: score 0.90 to 1.00 on all 9 segments of ep02.
 - Rendering in 1-second chunks that resumes after a crash.
+- ep04: voice read in one take then split automatically, simple fades, word-by-word captions. Tested on an empty clone: same aligned voice to the millisecond (20.731 s), every background repainted.
 - Self-contained repository: an empty clone rebuilds the aligned voice and repaints every background from scratch.
 
 **❌ Not tested yet, or not done**
@@ -53,7 +73,7 @@ This repository has everything needed to make **exactly the same kind of video**
 
 ```mermaid
 flowchart LR
-    A[9-segment script<br/>eleven_v3 tone tags] --> B[ElevenLabs<br/>one mp3 per segment]
+    A[9-segment script<br/>eleven_v3 tone tags] --> B[ElevenLabs<br/>one take, split per segment]
     B --> C[build_new_voice.py<br/>cleanup, pace, pauses<br/>+ faster-whisper]
     C --> D[timeline.json<br/>every word timestamped]
     C --> E[voix_complete.wav<br/>+ seg09 loop]
@@ -97,27 +117,34 @@ python -m venv .tts                               # separate env for voice align
 
 Fonts: titles use *Palatino Linotype Bold* and subtitles *Bahnschrift*, both shipped with Windows. On macOS or Linux, set `FONT_TITLE` and `FONT_SUB` to other `.ttf` files.
 
-An ElevenLabs free plan covers 4 to 5 episodes a month (one episode uses about 1,200 to 1,700 credits).
+An ElevenLabs free plan (10,000 credits a month) is plenty: a short episode read in one take uses about 450 credits (ep04), a 55 s episode about 1,000 to 1,700.
 
 ## Step by step for a new topic
 
 ```powershell
-mkdir ep03\splash
-copy ep02\splash\splash.py ep03\splash\
-copy ep02\splash\ep02_splash.py ep03\splash\ep03_splash.py
+# start from ep04 (version 2)
+mkdir ep05\splash
+copy ep04\splash\splash.py ep05\splash\
+copy ep04\splash\captions.py ep05\splash\
+copy ep04\splash\ep04_splash.py ep05\splash\ep05_splash.py
 ```
 
-1. **Write the script** in `ep03/script_ep03_eleven_v3.txt`, same format as ep02.
-2. **Generate the voice**: `$env:ELEVENLABS_API_KEY="..."; python voix_tts/tts_elevenlabs.py --ep ep03`. To redo one bad take: `--only 4`.
-3. **Clean and align the voice**: `.tts\Scripts\python.exe voix_tts/build_new_voice.py --ep ep03`. Every segment should show `match` **≥ 0.85**.
-4. **Adapt `ep03_splash.py`**:
-   - the number in `finish_frame` and `cover()` (`#03`);
-   - the backgrounds (`build_X`) and scenes (`scX`) that illustrate your topic;
+1. **Write the script** in `ep05/script_ep05_eleven_v3.txt`, same format as ep04.
+2. **Generate the voice in one take**: paste the whole text into ElevenLabs (no `segXX :` lines, one sentence per paragraph) with **a single tone tag** at the start, such as `[confident]`. Save it as `ep05/voix_brute/prise.mp3`. You can also record your own voice; the rest of the pipeline stays the same.
+3. **Split, clean and align the voice**:
+   ```powershell
+   .tts\Scripts\python.exe voix_tts/split_take.py --ep ep05 ep05/voix_brute/prise.mp3
+   .tts\Scripts\python.exe voix_tts/build_new_voice.py --ep ep05
+   ```
+   Every segment should show `match` **≥ 0.85**.
+4. **Adapt `ep05_splash.py`**:
+   - the number in `finish_frame` and `cover()` (`#05`);
+   - **new backgrounds** (`build_all`) and scenes (`scX`) that show your topic's world;
    - every `T(segment, "word")` call, so it points to words of **your** script;
-   - `SCENES`, `TRANS`, `sfx_events()`.
-5. **Paint** (once, cached): `python ep03_splash.py --build`
-6. **Check a preview sheet**: `python ep03_splash.py --sheet` (or `--times 2.5,8.6,14 sheet.png`, or `--frame 12.3`).
-7. **Render**: `python ep03_splash.py` → `ep03/splash/ep03_splash_tiktok.mp4`. Then `--cover` for the cover image.
+   - `SCENES`, `sfx_events()` and the caption replacements (`fix=`).
+5. **Paint** (once, cached): `python ep05_splash.py --build`
+6. **Check a preview sheet**: `python ep05_splash.py --sheet` (or `--times 2.5,8.6,14 sheet.png`, or `--frame 12.3`).
+7. **Render**: `python ep05_splash.py` → `ep05/splash/ep05_splash_tiktok.mp4`. Then `--cover` for the cover image.
 
 ## The script formula: 9 segments
 
@@ -143,7 +170,9 @@ Script rules:
 
 ## The voice
 
-- Voice **"Hugo - Punchy French Creator"** (`3Tp5mYhT9wrfnry9pzvV`, public ElevenLabs library), model **`eleven_v3`**, **one file per segment**.
+- Voice **"Hugo - Punchy French Creator"** (`3Tp5mYhT9wrfnry9pzvV`, public ElevenLabs library), model **`eleven_v3`**.
+- **One take for the whole script (version 2).** Generating each sentence separately with a different tone tag makes the voice change from one sentence to the next. Generate everything at once with a single tag, then `split_take.py` timestamps every word with Whisper, aligns it to the script and cuts the take in the middle of the silence between segments (`epXX/voix_new/seg01.mp3 … seg09.mp3`). It works with your own phone recording too.
+- The old method (one file per segment, `voix_tts/tts_elevenlabs.py`) still works.
 - `build_new_voice.py`, for each segment:
   - cleans the audio with ffmpeg: 70 Hz high-pass, edge silence trimmed, inner pauses capped at **0.38 s**, **+6 % pace** (`--tempo`), `loudnorm` −16 LUFS;
   - transcribes it with **faster-whisper** (`small`, French, word timestamps), merging split tokens (`c` + `'est`) and re-running Whisper on the rest of the file when it stops early;
@@ -172,7 +201,9 @@ Script rules:
 
 Show 1 or 2 words at a time, appearing 0.05 to 0.1 s **before** they're spoken.
 
-Transitions happen 0.1 s before each segment, with no hard cuts:
+**Version 2 (ep04), recommended: a short crossfade.** `render()` blends the two scenes for 0.12 s on each side of the cut (`FADE`), with one discreet whoosh. It's simple, fast to render, and the video stays in one piece.
+
+**Version 1 (ep02):** transitions happen 0.1 s before each segment. They look great, but stacked together they break the flow: use one or two per video at most.
 
 ![Portal](docs/img/09_transition_portail.jpg)
 ![Rewind](docs/img/10_transition_rembobinage.jpg)
@@ -182,7 +213,17 @@ Transitions happen 0.1 s before each segment, with no hard cuts:
 - `rewind`: VHS rewind, ideal for "Before…".
 - `wipe`: a blurred foreground object crosses the screen and hides the cut.
 
-Sound: ep02 has **no music**, just voice + SFX. The SFX are **synthesised by ffmpeg** (whoosh, riser, pop, thud, impact, ding, zap, crumble, strike…), so there are no rights issues. Each one is placed on a word in `sfx_events()`, and the final mix is normalised to **−14 LUFS**.
+**Word-by-word captions** (`ep04/splash/captions.py`): 1 to 3 words at a time at the bottom of the screen, the spoken word in **gold** with a small bounce, the others cream with a dark outline, in the title font.
+
+```python
+from captions import Captions
+CAP = Captions(TL, SHIFT, LOOP_START, loop_words, y=1520, fix={"trois": "3"})
+CAP.draw(image, t)   # in render(), after the crossfade
+```
+
+Word groups follow the script's punctuation and the voice's pauses. `fix` replaces a word everywhere it appears, so keep it specific. `y=1520` keeps captions above TikTok's buttons.
+
+Sound: ep02 and ep04 have **no music**, just voice + SFX. The SFX are **synthesised by ffmpeg** (whoosh, riser, pop, thud, impact, ding, zap, crumble, strike…), so there are no rights issues. Each one is placed on a word in `sfx_events()`, and the final mix is normalised to **−14 LUFS**.
 
 ## Rendering
 
@@ -203,8 +244,12 @@ Sound: ep02 has **no music**, just voice + SFX. The SFX are **synthesised by ffm
 
 ## Rights and sources
 
-- **Don't draw copyrighted characters.** In ep02 the licensed skins are **anonymous silhouettes with a "?"**, and names only appear as **text**, as in a review. The island, shop and mascot are original.
-- **Check every figure and keep the source.** "44.7 million players on 4 November 2023" (Fortnite OG) was announced by Epic Games and reported by [Fortune](https://fortune.com/2023/11/06/fortnite-record-players-epic-games-fortniteog/) and [Game Informer](https://www.gameinformer.com/news/2023/11/06/fornite-had-its-biggest-day-ever-with-44-million-players-thanks-to-throwback-og).
+- **Game characters: two approaches.**
+  - ep02: licensed skins are **anonymous silhouettes with a "?"**, and names only appear as **text**. The safest option, but less telling.
+  - ep04: recognisable **fan art** redrawn in the series' style (pixel Steve and Creeper, Minecraft-like blocks). No logo, no game capture, no traced official art. Fan art is common practice, but the characters belong to their publishers: judge the risk yourself, especially if you monetise.
+  - Either way, these videos are **unofficial**. Minecraft is a trademark of Mojang / Microsoft, Fortnite of Epic Games.
+- The series' mascot and backgrounds are original.
+- **Check every figure and keep the source.** ep04: "over 300 million copies sold" is the figure Mojang announced in October 2023. ep02: "44.7 million players on 4 November 2023" (Fortnite OG) was announced by Epic Games and reported by [Fortune](https://fortune.com/2023/11/06/fortnite-record-players-epic-games-fortniteog/) and [Game Informer](https://www.gameinformer.com/news/2023/11/06/fornite-had-its-biggest-day-ever-with-44-million-players-thanks-to-throwback-og).
 - **AI voice**: follow ElevenLabs' terms for your plan (attribution on the free plan), and tick the "AI-generated content" label on TikTok.
 
 ### Credits

@@ -26,11 +26,30 @@
 3. Le code **peint les décors** une fois (ombres en aplats, encre, lumière néon), puis **anime chaque image** en se calant sur les mots : un titre claque sur « Goku », un trophée se fissure sur « personne ».
 4. ffmpeg assemble les images, la voix et les bruitages en une vidéo prête pour TikTok, Reels ou Shorts.
 
-Ce dépôt contient tout pour refaire **exactement le même type de vidéo** sur n'importe quel sujet. L'exemple fourni est l'épisode 02, *Le problème avec Fortnite (l'abus des collabs)*.
+Ce dépôt contient tout pour refaire **exactement le même type de vidéo** sur n'importe quel sujet. Il y a deux exemples complets :
+- **ep04**, *Le problème avec Minecraft* (21 s) : la **version 2, recommandée** pour démarrer ;
+- **ep02**, *Le problème avec Fortnite (l'abus des collabs)* (56 s) : la version 1, plus longue, avec des transitions plus chargées.
 
 ![Les 8 scènes de l'épisode 02](docs/img/mosaique_episode.jpg)
 
 <p align="center"><img src="docs/img/apercu_ile.gif" width="260" alt="Aperçu animé : les skins de licence tombent sur l'île"></p>
+
+## 🆕 Version 2 (ep04) : ce qui a changé
+
+Ces corrections viennent du bilan de l'épisode 03 (GTA VI). Elles sont toutes intégrées à l'exemple `ep04`.
+
+![Six images de l'épisode 04 (Minecraft)](docs/img/12_ep04_minecraft.jpg)
+
+| Problème constaté | Correction |
+|---|---|
+| La voix change de ton d'une phrase à l'autre, comme si c'était une autre vidéo | Tout le script est lu **en une seule prise**, puis `voix_tts/split_take.py` le découpe en segments ([section 6](#6-la-voix)) |
+| Transitions trop chargées (portail, rembobinage, volets, bruitages de montée) | **Fondu enchaîné court** (0,12 s de chaque côté de la coupe) et un simple whoosh discret |
+| Mêmes décors d'un épisode à l'autre | **Décors neufs à chaque épisode** ; seule la mascotte reste, c'est la signature de la série |
+| Le sujet n'apparaît que dans une ou deux scènes | **L'univers du sujet dans chaque scène** (ep04 : blocs, Steve, Creeper, grotte, maison construite bloc par bloc) |
+| Trop de textes en même temps | 2 textes au maximum, et des **sous-titres mot par mot** en bas ([section 8.4](#84-les-sous-titres-mot-par-mot)) |
+| Rendu long | Format court (20 à 30 s) : environ 6 minutes de rendu au lieu de 20 |
+
+![Sous-titre mot par mot : le mot prononcé passe en doré](docs/img/13_sous_titres.jpg)
 
 ## ✅ Ce qui marche, ❌ ce qui ne marche pas (encore)
 
@@ -38,6 +57,7 @@ Ce dépôt contient tout pour refaire **exactement le même type de vidéo** sur
 - Chaîne complète sous Windows 11 (Python 3.11, ffmpeg 9, carte NVIDIA) : voix → alignement → peinture → rendu → vidéo de 56 s.
 - Alignement mot à mot fiable : score de 0,90 à 1,00 sur les 9 segments de l'ep02.
 - Rendu en morceaux d'1 s qui reprend après un plantage.
+- Ep04 : voix lue en une seule prise puis découpée automatiquement, fondus simples, sous-titres mot par mot. Testé sur un clone vide : même voix alignée au millième de seconde (20,731 s), tous les décors repeints.
 - Dépôt autonome : un clone vide refait la voix alignée et repeint tous les décors à partir de zéro.
 
 **❌ Pas encore testé ou pas encore fait**
@@ -86,7 +106,7 @@ Format : **1080×1920, 60 i/s, ≈ 55 s**, H.264 + AAC, son normalisé à −14 
 
 ```mermaid
 flowchart LR
-    A[Script en 9 segments<br/>balises de ton eleven_v3] --> B[ElevenLabs<br/>1 mp3 par segment]
+    A[Script en 9 segments<br/>balises de ton eleven_v3] --> B[ElevenLabs<br/>une prise, découpée par segment]
     B --> C[build_new_voice.py<br/>nettoyage, débit, pauses<br/>+ faster-whisper]
     C --> D[timeline.json<br/>chaque mot horodaté]
     C --> E[voix_complete.wav<br/>+ boucle seg09]
@@ -108,8 +128,12 @@ PaintedReels/
 ├── README.md
 ├── requirements.txt
 ├── voix_tts/
-│   ├── tts_elevenlabs.py      # génère seg01..09.mp3 via l'API ElevenLabs
+│   ├── tts_elevenlabs.py      # génère seg01..09.mp3 via l'API ElevenLabs (méthode v1)
+│   ├── split_take.py          # découpe une prise unique en seg01..09.mp3 (méthode v2)
 │   └── build_new_voice.py     # nettoie + aligne la voix -> timeline.json
+├── ep04/                      # exemple v2 (Minecraft) : même structure que ep02, plus :
+│   ├── voix_brute/            # (à fournir) la prise unique, ex. prise.mp3
+│   └── splash/captions.py     # sous-titres mot par mot
 ├── ep02/                      # un dossier par épisode (epXX)
 │   ├── script_ep02_eleven_v3.txt
 │   ├── voix_new/              # (généré) seg01..09.mp3 + traite/*.wav
@@ -124,7 +148,7 @@ PaintedReels/
 └── docs/img/                  # captures du README
 ```
 
-> `splash.py` déduit le dossier de l'épisode de **son propre emplacement** (dossier parent de `splash/`). Pour un nouvel épisode, il suffit donc de copier `splash/` dans `ep03/` : il lira `ep03/timeline.json` et aura son propre `cache/`.
+> `splash.py` déduit le dossier de l'épisode de **son propre emplacement** (dossier parent de `splash/`). Pour un nouvel épisode, il suffit donc de copier `splash/` dans `ep05/` : il lira `ep05/timeline.json` et aura son propre `cache/`.
 
 ---
 
@@ -152,42 +176,39 @@ export FONT_TITLE=/chemin/vers/une-serif-grasse.ttf
 export FONT_SUB=/chemin/vers/une-sans-condensee.ttf
 ```
 
-**Compte ElevenLabs.** L'offre gratuite suffit pour 4 à 5 épisodes par mois (un épisode ≈ 1 200 à 1 700 crédits, soit les 9 segments plus quelques reprises).
+**Compte ElevenLabs.** L'offre gratuite (10 000 crédits par mois) suffit largement. Un épisode court lu en une prise coûte environ 450 crédits (ep04), un épisode de 55 s environ 1 000 à 1 700.
 
 ---
 
 ## 4. Recette pas à pas pour un nouveau concept
 
-Exemple : un épisode 03 sur « Le problème avec les Battle Pass ».
+Exemple : un épisode 05 sur « Le problème avec les Battle Pass ».
 
 ```powershell
-# 0. nouveau dossier d'épisode, en partant de l'ep02
-mkdir ep03\splash
-copy ep02\splash\splash.py ep03\splash\
-copy ep02\splash\ep02_splash.py ep03\splash\ep03_splash.py
+# 0. nouveau dossier d'épisode, en partant de l'ep04 (version 2)
+mkdir ep05\splash
+copy ep04\splash\splash.py ep05\splash\
+copy ep04\splash\captions.py ep05\splash\
+copy ep04\splash\ep04_splash.py ep05\splash\ep05_splash.py
 ```
 
-1. **Écrire le script** dans `ep03/script_ep03_eleven_v3.txt`, au même format que celui de l'ep02 ([section 5](#5-écrire-le-script--la-formule-en-9-segments)).
-2. **Générer la voix** :
+1. **Écrire le script** dans `ep05/script_ep05_eleven_v3.txt`, au même format que celui de l'ep04 ([section 5](#5-écrire-le-script--la-formule-en-9-segments)).
+2. **Générer la voix en une seule prise** : colle tout le texte (sans les `segXX :`, une phrase par paragraphe) dans ElevenLabs, avec **une seule balise de ton** au début, par exemple `[confident]`. Enregistre le fichier sous `ep05/voix_brute/prise.mp3`. Tu peux aussi t'enregistrer toi-même : le reste de la chaîne ne change pas.
+3. **Découper, nettoyer et aligner la voix** :
    ```powershell
-   $env:ELEVENLABS_API_KEY = "ta_clé"
-   python voix_tts/tts_elevenlabs.py --ep ep03
-   ```
-   Écoute chaque `seg0X.mp3`. Pour refaire une prise ratée : `--only 4` (ou `--only 2,7`).
-3. **Nettoyer et aligner la voix** :
-   ```powershell
-   .tts\Scripts\python.exe voix_tts/build_new_voice.py --ep ep03
+   .tts\Scripts\python.exe voix_tts/split_take.py --ep ep05 ep05/voix_brute/prise.mp3
+   .tts\Scripts\python.exe voix_tts/build_new_voice.py --ep ep05
    ```
    Vérifie que chaque ligne affiche `match` **≥ 0,85**. Sinon, voir la [section 11](#11-problèmes-connus-et-solutions).
-4. **Adapter `ep03_splash.py`** ([sections 7](#7-le-moteur-dimages) et [8](#8-mots-clés-transitions-bruitages)) :
-   - le numéro dans `finish_frame` (`"LE PROBLÈME AVEC... #03"`) et dans `cover()` ;
-   - les **décors** (`build_X`) et les **scènes** (`scX`) qui illustrent ton sujet ;
+4. **Adapter `ep05_splash.py`** ([sections 7](#7-le-moteur-dimages) et [8](#8-mots-clés-transitions-bruitages)) :
+   - le numéro dans `finish_frame` (`"LE PROBLÈME AVEC... #05"`) et dans `cover()` ;
+   - des **décors neufs** (`build_all`) et des **scènes** (`scX`) qui montrent l'univers de ton sujet ;
    - tous les appels `T(segment, "mot")`, pour qu'ils pointent vers des mots de **ton** script ;
-   - `SCENES`, `TRANS`, `sfx_events()`.
-5. **Peindre les décors** (une seule fois, mis en cache) : `python ep03_splash.py --build`
-6. **Contrôler une planche d'aperçu** : `python ep03_splash.py --sheet` (ou `--times 2.5,8.6,14 planche.png`, ou `--frame 12.3`).
-7. **Rendre la vidéo** : `python ep03_splash.py` → `ep03/splash/ep03_splash_tiktok.mp4`
-8. **Couverture** : `python ep03_splash.py --cover`
+   - `SCENES`, `sfx_events()` et les remplacements des sous-titres (`fix=`).
+5. **Peindre les décors** (une seule fois, mis en cache) : `python ep05_splash.py --build`
+6. **Contrôler une planche d'aperçu** : `python ep05_splash.py --sheet` (ou `--times 2.5,8.6,14 planche.png`, ou `--frame 12.3`).
+7. **Rendre la vidéo** : `python ep05_splash.py` → `ep05/splash/ep05_splash_tiktok.mp4`
+8. **Couverture** : `python ep05_splash.py --cover`
 
 ---
 
@@ -235,8 +256,12 @@ Le script complet de l'exemple est dans [`ep02/script_ep02_eleven_v3.txt`](ep02/
 
 - Voix : **« Hugo - Punchy French Creator »** (`voice_id 3Tp5mYhT9wrfnry9pzvV`, bibliothèque publique ElevenLabs). Elle est française, énergique et a un ton de créateur de contenu.
 - Modèle : **`eleven_v3`**, le seul qui comprend les balises `[ton]`.
-- **Un fichier par segment.** Ça permet de refaire une seule phrase ratée, et chaque segment démarre sur la bonne intention.
-- Pour la génération, deux options : `voix_tts/tts_elevenlabs.py` (API REST, clé dans `ELEVENLABS_API_KEY`), ou l'interface web / le connecteur MCP ElevenLabs. Dans ce cas, enregistre les fichiers sous `epXX/voix_new/seg01.mp3 … seg09.mp3`.
+- **Une seule prise pour tout le script (version 2).** Générer chaque phrase séparément avec un ton différent (`[sarcastic]`, `[nostalgic]`…) donne une voix qui change d'une phrase à l'autre : on a l'impression de passer à une autre vidéo. On génère donc tout le texte d'un coup, avec une seule balise de ton au début, puis `voix_tts/split_take.py` le découpe :
+  - Whisper horodate chaque mot de la prise ;
+  - les mots sont alignés sur le texte du script, segment par segment ;
+  - la prise est coupée au milieu du silence entre deux segments, dans `epXX/voix_new/seg01.mp3 … seg09.mp3`.
+- Ça marche aussi avec **ta propre voix** enregistrée au téléphone : lis tout en une prise, avec une seconde de silence entre les phrases.
+- L'ancienne méthode, un fichier par segment, reste possible : `voix_tts/tts_elevenlabs.py` (API REST, clé dans `ELEVENLABS_API_KEY`) ou l'interface web, en enregistrant directement les `segXX.mp3`.
 
 ### 6.2 Nettoyage et alignement : `build_new_voice.py`
 
@@ -363,7 +388,9 @@ Règles :
 
 ### 8.2 Les transitions (sans coupure sèche)
 
-Chaque changement de scène se fait **0,1 s avant** le début du segment suivant. Trois familles existent :
+**Version 2 (ep04), recommandée : un fondu enchaîné court.** La fonction `render()` mélange les deux scènes pendant 0,12 s de chaque côté de la coupe (`FADE`), avec un seul whoosh discret. C'est sobre, rapide à calculer, et la vidéo reste d'un seul tenant.
+
+**Version 1 (ep02) :** chaque changement de scène se fait **0,1 s avant** le début du segment suivant, avec trois familles d'effets. Elles en jettent, mais accumulées elles cassent la continuité : à utiliser une ou deux fois par vidéo au maximum.
 
 ![Portail](docs/img/09_transition_portail.jpg)
 ![Rembobinage](docs/img/10_transition_rembobinage.jpg)
@@ -393,6 +420,22 @@ TRANS = {1: ("portal", spec_lens("A", camA, 1)),   # la caméra plonge dans un o
   ```
   Les transitions reçoivent automatiquement un `riser` + `whoosh` (portail) ou un `whoosh` (volet).
 - Le mixage final est normalisé à **−14 LUFS**, le niveau des plateformes.
+
+### 8.4 Les sous-titres mot par mot
+
+`captions.py` (dans `ep04/splash/`) affiche le texte de la voix en bas de l'écran, 1 à 3 mots à la fois. Le mot prononcé passe en **doré** avec un petit rebond, les autres restent crème avec un contour sombre, dans la police des titres.
+
+```python
+from captions import Captions
+CAP = Captions(TL, SHIFT, LOOP_START, mots_de_la_boucle, y=1520, fix={"trois": "3"})
+...
+CAP.draw(image, t)   # dans render(), après le fondu
+```
+
+- Les groupes de mots suivent la ponctuation du script et les pauses de la voix.
+- `fix` remplace un mot partout où il apparaît (« quatre-vingt-dix-neuf » → « 99 »). Attention, c'est global : `{"six": "VI"}` transformerait aussi « cinq virgule six ».
+- `y=1520` laisse les sous-titres au-dessus des boutons TikTok. Ne descends pas plus bas que 1550.
+- Ils remplacent CapCut pour cette étape : pas de logiciel de montage, et tout reste calé au centième de seconde.
 
 ---
 
@@ -433,16 +476,19 @@ python ep02_splash.py --cover                    # couverture -> couverture_ep02
 - Les personnages et les effets sont animés **« en deux »** (12 i/s), mais la caméra bouge à 60 i/s. Ce mélange donne le rendu « série animée ».
 - La caméra n'est jamais immobile : lent zoom avant de 6 à 10 % par scène, et parallaxe entre les plans.
 - Le bandeau discret « LE PROBLÈME AVEC… #NN » reste en haut sur toute la vidéo : c'est l'identité de la série.
+- **Des décors neufs à chaque épisode.** Les abonnés remarquent vite un décor recyclé. Seule la mascotte revient.
+- **L'univers du sujet dans chaque scène**, pas seulement dans l'accroche.
 
 **Rythme**
 - Un événement visuel toutes les **1 à 2 secondes** au maximum : un mot qui claque, un objet qui tombe, un effet lumineux.
 - Chaque réaction de la mascotte (`spring`) tombe **sur un mot**.
-- Il n'y a aucune coupure sèche : chaque scène se termine par une transition (portail, volet ou rembobinage).
+- Il n'y a aucune coupure sèche : chaque scène se termine par un fondu court. Les transitions spectaculaires restent rares.
+- 2 textes à l'écran au maximum, plus les sous-titres.
 - La fin boucle sur le début.
 
 **Voix**
 - Débit +6 %, pauses de 0,38 s au maximum, volume constant.
-- Le ton change à chaque segment grâce aux balises.
+- **Un ton constant** : tout le script en une prise, une seule balise de ton.
 
 ---
 
@@ -465,8 +511,12 @@ python ep02_splash.py --cover                    # couverture -> couverture_ep02
 
 ## 12. Droits, sources et bonnes pratiques
 
-- **Ne dessine pas de personnages protégés.** Dans l'ep02, les « skins de licence » sont des **silhouettes anonymes avec un « ? »**, et les noms (Goku, Dark Vador…) n'apparaissent qu'en **texte**, comme dans une critique. Pour le décor de l'île, la boutique et la mascotte, tout est original : aucun logo, aucune direction artistique copiée.
-- **Vérifie chaque chiffre que tu cites et garde la source.** Pour l'ep02, *44,7 millions de joueurs le 4 novembre 2023* (retour de Fortnite OG) est un chiffre annoncé par Epic Games, et repris par :
+- **Personnages de jeux : deux approches.**
+  - ep02 : les « skins de licence » sont des **silhouettes anonymes avec un « ? »**, et les noms (Goku, Dark Vador…) n'apparaissent qu'en **texte**. C'est l'option la plus prudente, mais elle rend la vidéo moins parlante.
+  - ep04 : **fan art** reconnaissable, redessiné dans le style de la série (Steve et le Creeper en pixels, blocs inspirés de Minecraft). Pas de logo, pas de capture du jeu, pas d'image officielle décalquée. Le fan art est une pratique courante, mais les personnages restent la propriété de leurs éditeurs : c'est à toi de juger le risque, surtout si tu monétises.
+  - Dans tous les cas, ces vidéos ne sont **pas officielles**. Minecraft est une marque de Mojang / Microsoft, Fortnite d'Epic Games.
+- La mascotte et les décors de la série sont originaux.
+- **Vérifie chaque chiffre que tu cites et garde la source.** Pour l'ep04, *plus de 300 millions d'exemplaires vendus* est le chiffre annoncé par Mojang en octobre 2023. Pour l'ep02, *44,7 millions de joueurs le 4 novembre 2023* (retour de Fortnite OG) est un chiffre annoncé par Epic Games, et repris par :
   - [Fortune](https://fortune.com/2023/11/06/fortnite-record-players-epic-games-fortniteog/) ;
   - [Game Informer](https://www.gameinformer.com/news/2023/11/06/fornite-had-its-biggest-day-ever-with-44-million-players-thanks-to-throwback-og).
 - **Voix de synthèse.** Respecte les conditions d'utilisation d'ElevenLabs pour un usage commercial / réseaux sociaux. Elles dépendent de ton offre : vérifie l'attribution exigée en offre gratuite. Pense à cocher l'étiquette « contenu généré par IA » sur TikTok.

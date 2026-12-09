@@ -6,6 +6,7 @@ __pycache__/
 
 # fichiers générés par épisode
 ep*/voix_new/
+ep*/voix_brute/
 ep*/voix/
 ep*/timeline.json
 ep*/timeline_v1.json
